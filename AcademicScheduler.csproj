@@ -21,4 +21,11 @@
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="SeedData/**/*.csv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+</ItemGroup>
+
 </Project>

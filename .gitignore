@@ -14,3 +14,7 @@ obj/
 .vs/
 .vscode/
 .idea/
+
+# Local environment configuration
+.env
+.env.*
