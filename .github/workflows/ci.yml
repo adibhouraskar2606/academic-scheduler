@@ -1,0 +1,75 @@
+
+name: Academic Scheduler CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - 'feature/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Tests/AcademicScheduler.Tests.csproj
+
+      - name: Build application
+        run: dotnet build AcademicScheduler.csproj --configuration Release --no-restore
+
+      - name: Run automated tests
+        run: dotnet test Tests/AcademicScheduler.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish application
+        run: dotnet publish AcademicScheduler.csproj --configuration Release --no-restore --output ${{ runner.temp }}/publish
+
+      - name: Upload application artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: academic-scheduler
+          path: ${{ runner.temp }}/publish
+          retention-days: 7
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t academic-scheduler:${{ github.sha }} .
+
+  infrastructure-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Bicep
+        run: az bicep install
+
+      - name: Compile Bicep templates
+        run: az bicep build --file infra/main.bicep --stdout > /tmp/arm.json
+
+      - name: Validate Bicep parameters
+        run: az bicep build-params --file infra/parameters/dev.bicepparam --stdout > /tmp/params.json
