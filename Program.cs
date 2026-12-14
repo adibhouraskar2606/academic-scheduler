@@ -22,8 +22,15 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 }
 
 builder.Services.AddDbContext<AcademicSchedulerDbContext>(options =>
-    options.UseSqlite(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+        }));
 
 builder.Services
     .AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
@@ -88,9 +95,10 @@ app.MapRazorComponents<App>()
 
 
 
-
-using (var scope = app.Services.CreateScope())
+if (builder.Configuration.GetValue<bool>("Database:Initialize"))
 {
+    using var scope = app.Services.CreateScope();
+
     var dbContext = scope.ServiceProvider
         .GetRequiredService<AcademicSchedulerDbContext>();
 

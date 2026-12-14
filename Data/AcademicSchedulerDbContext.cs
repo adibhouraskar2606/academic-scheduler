@@ -1,11 +1,10 @@
+
 using AcademicScheduler.Models;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AcademicScheduler.Data;
 
-public class AcademicSchedulerDbContext : IdentityDbContext<IdentityUser>
+public class AcademicSchedulerDbContext : DbContext
 {
     public AcademicSchedulerDbContext(
         DbContextOptions<AcademicSchedulerDbContext> options)
