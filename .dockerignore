@@ -15,6 +15,9 @@ Tests/
 
 .env
 .env.*
+*.pfx
+*.pem
+*.key
 **/secrets.json
 
 Dockerfile

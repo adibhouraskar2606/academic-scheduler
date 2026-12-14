@@ -2,8 +2,9 @@ using AcademicScheduler.Components;
 using AcademicScheduler.Data;
 using AcademicScheduler.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Identity.Web;
+using Microsoft.Identity.Web.UI;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -25,16 +26,21 @@ builder.Services.AddDbContext<AcademicSchedulerDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services
-    .AddIdentity<IdentityUser, IdentityRole>(options =>
+    .AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApp(
+        builder.Configuration.GetSection("AzureAd"));
+
+builder.Services.Configure<OpenIdConnectOptions>(
+    OpenIdConnectDefaults.AuthenticationScheme,
+    options =>
     {
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = true;
-        options.Password.RequiredLength = 8;
-    })
-    .AddEntityFrameworkStores<AcademicSchedulerDbContext>()
-    .AddDefaultTokenProviders();
+        options.ResponseType = "code";
+        options.UsePkce = true;
+    });
+
+builder.Services
+    .AddControllersWithViews()
+    .AddMicrosoftIdentityUI();
 
 builder.Services.AddAuthorization(options =>
 {
@@ -75,39 +81,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
-
+app.MapControllers();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.MapPost("/account/login", async (
-    HttpContext httpContext,
-    SignInManager<IdentityUser> signInManager,
-    [FromForm] string email,
-    [FromForm] string password) =>
-{
-    var result = await signInManager.PasswordSignInAsync(
-        email,
-        password,
-        isPersistent: false,
-        lockoutOnFailure: true);
-
-    if (!result.Succeeded)
-    {
-        return Results.LocalRedirect("/login?error=invalid");
-    }
-
-    return Results.LocalRedirect("/dashboard");
-});
 
 
-app.MapPost("/account/logout", async (
-    SignInManager<IdentityUser> signInManager) =>
-{
-    await signInManager.SignOutAsync();
-
-    return Results.LocalRedirect("/login");
-})
-.RequireAuthorization();
 
 
 using (var scope = app.Services.CreateScope())
@@ -121,11 +100,6 @@ using (var scope = app.Services.CreateScope())
         .GetRequiredService<IWebHostEnvironment>();
 
     await DbSeeder.SeedAsync(dbContext, environment);
-
-    await IdentitySeeder.SeedAsync(
-        scope.ServiceProvider,
-        app.Configuration,
-        environment);
 }
 
 app.Run();
